@@ -8,6 +8,7 @@ use std::collections::HashMap;
 /// let input = vec![1, 1, 2, 2, 3, 3, 4];
 /// assert_eq!(6, day1::part1(&input));
 /// ```
+///
 pub fn part1(nums: &Vec<i32>) -> i32 {
     let mut counts = count_occurrences(nums);
     counts.reverse();
@@ -15,14 +16,15 @@ pub fn part1(nums: &Vec<i32>) -> i32 {
     counts.iter().take(3).map(|(n, _)| *n).product()
 }
 
-/// Return the product of the top 3 most common occurrences.
+/// Return the product of the top 3 least common occurrences.
 ///
 /// # Example
 ///
 /// ```
-/// let input = vec![1, 1, 2, 2, 3, 3, 4];
+/// let input = vec![1, 1, 2, 3, 4];
 /// assert_eq!(24, day1::part2(&input));
 /// ```
+///
 pub fn part2(nums: &Vec<i32>) -> i32 {
     count_occurrences(nums)
         .iter()
@@ -35,12 +37,7 @@ fn count_occurrences(nums: &Vec<i32>) -> Vec<(i32, i32)> {
     let mut counts: HashMap<i32, i32> = HashMap::new();
 
     for num in nums {
-        match counts.get_mut(&num) {
-            Some(n) => *n += 1,
-            None => {
-                counts.insert(*num, 1);
-            }
-        };
+        counts.entry(*num).and_modify(|n| *n += 1).or_insert(1);
     }
 
     let mut counts = counts
