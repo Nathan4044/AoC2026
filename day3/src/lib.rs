@@ -30,65 +30,61 @@ fn generate_forest(input: &str) -> Vec<Vec<Point>> {
 }
 
 fn find_aligned_squares(forest: Vec<Vec<Point>>) -> u64 {
-    let mut count = 0;
+    forest
+        .iter()
+        .enumerate()
+        .map(|(y, line)| {
+            line.iter()
+                .enumerate()
+                .filter(|(_, point)| **point == Tree)
+                .map(|(x, _)| count_aligned_squares_from_point(x, y, &forest))
+                .sum::<u64>()
+        })
+        .sum()
+}
 
-    for (y, line) in forest.iter().enumerate() {
-        let remaining_below = forest.len() - y;
-
-        for (x, point) in line.iter().enumerate() {
-            if *point == Ground {
-                continue;
-            }
-
-            let remaining_right = line.len() - x;
-
-            for i in 1..remaining_right.min(remaining_below) {
-                if vec![&forest[y][x + i], &forest[y + i][x], &forest[y + i][x + i]]
-                    .iter()
-                    .all(|p| **p == Tree)
-                {
-                    count += 1;
-                }
-            }
-        }
-    }
-
-    count
+fn count_aligned_squares_from_point(x: usize, y: usize, forest: &Vec<Vec<Point>>) -> u64 {
+    (1..(forest.len() - x).min(forest[0].len() - y))
+        .filter(|i| {
+            vec![&forest[y][x + i], &forest[y + i][x], &forest[y + i][x + i]]
+                .iter()
+                .all(|p| **p == Tree)
+        })
+        .count() as u64
 }
 
 fn find_all_squares(forest: Vec<Vec<Point>>) -> u64 {
-    let mut count = 0;
-    let x_max = forest[0].len();
-    let y_max = forest.len();
+    forest
+        .iter()
+        .enumerate()
+        .map(|(y, line)| {
+            line.iter()
+                .enumerate()
+                .filter(|(_, point)| **point == Tree)
+                .map(|(x, _)| count_all_squares_from_point(x, y, &forest))
+                .sum::<u64>()
+        })
+        .sum()
+}
 
-    for (y, line) in forest.iter().enumerate() {
-        for (x, point) in line.iter().enumerate() {
-            if *point == Ground {
-                continue;
-            }
-
-            for n in 0..(x_max - x) {
-                for m in 0..=x {
-                    if y + n + m >= y_max || (n == 0 && m == 0) {
-                        break;
-                    }
-
-                    if vec![
+fn count_all_squares_from_point(x: usize, y: usize, forest: &Vec<Vec<Point>>) -> u64 {
+    (0..(forest[0].len() - x))
+        .map(|n| {
+            (1..=x)
+                .filter(|m| y + n + m < forest.len())
+                .filter(|m| !(n == 0 && *m == 0))
+                .filter(|m| {
+                    vec![
                         &forest[y + m][x + n],
                         &forest[y + n][x - m],
                         &forest[y + n + m][x + n - m],
                     ]
                     .iter()
                     .all(|p| **p == Tree)
-                    {
-                        count += 1;
-                    }
-                }
-            }
-        }
-    }
-
-    count
+                })
+                .count()
+        })
+        .sum::<usize>() as u64
 }
 
 #[cfg(test)]
