@@ -38,6 +38,30 @@ impl Button {
             }
         }
     }
+
+    fn press(&self, input: &str) -> String {
+        match self {
+            Append(c) => {
+                if input == "0" {
+                    c.to_string()
+                } else {
+                    format!("{input}{c}")
+                }
+            }
+            Multiply(n) => (input.parse::<u64>().unwrap() * n).to_string(),
+            Divide(n) => (input.parse::<u64>().unwrap() / n).to_string(),
+            Replace(from, to) => input.replace(*from, &to.to_string()),
+            Oct => format!("{:o}", input.parse::<u64>().unwrap()),
+            Bksp => {
+                if input.len() > 1 {
+                    let chars = input.chars().collect::<Vec<char>>();
+                    chars.iter().take(chars.len() - 1).collect()
+                } else {
+                    String::from("0")
+                }
+            }
+        }
+    }
 }
 
 pub fn part1(input: &str) -> u64 {
@@ -46,15 +70,47 @@ pub fn part1(input: &str) -> u64 {
         .map(|instructions| {
             instructions
                 .iter()
-                .fold(String::from("0"), |mut acc, inst| {
-                    execute_instruction(&mut acc, inst);
-                    acc
-                })
+                .fold(String::from("0"), |mut acc, inst| inst.press(&mut acc))
         })
         .map(|output| output.parse::<u64>().unwrap())
         .collect::<HashSet<u64>>()
         .iter()
         .sum()
+}
+
+pub fn part2(input: &str) -> u64 {
+    let buttons = parse_input(input);
+
+    let mut numbers = HashSet::new();
+    numbers.insert(String::from("0"));
+
+    let mut current = vec![String::from("0")];
+
+    loop {
+        let mut new = Vec::new();
+
+        for num in &current {
+            for button in &buttons {
+                let n = button.press(&num);
+
+                if n.len() <= 4 && !numbers.contains(&n) {
+                    new.push(n);
+                }
+            }
+        }
+
+        for num in &new {
+            numbers.insert(num.clone());
+        }
+
+        if new.len() == 0 {
+            break;
+        }
+
+        current = new;
+    }
+
+    numbers.iter().map(|n| n.parse::<u64>().unwrap()).sum()
 }
 
 fn build_combinations<'a>(
@@ -80,29 +136,6 @@ fn parse_input(input: &str) -> Vec<Button> {
     input.split_whitespace().map(|b| Button::new(b)).collect()
 }
 
-fn execute_instruction(current: &mut String, inst: &Button) {
-    match inst {
-        Append(c) => {
-            if current == "0" {
-                *current = c.to_string();
-            } else {
-                current.push(*c);
-            }
-        }
-        Multiply(n) => *current = (current.parse::<u64>().unwrap() * n).to_string(),
-        Divide(n) => *current = (current.parse::<u64>().unwrap() / n).to_string(),
-        Replace(from, to) => *current = current.replace(*from, &to.to_string()),
-        Oct => *current = format!("{:o}", current.parse::<u64>().unwrap()),
-        Bksp => {
-            if current.len() > 1 {
-                current.pop();
-            } else {
-                *current = "0".to_string()
-            }
-        }
-    }
-}
-
 fn digit_to_number(digit: char) -> u64 {
     match digit {
         '0' => 0,
@@ -123,6 +156,7 @@ fn digit_to_number(digit: char) -> u64 {
 mod tests {
     use super::*;
 
+    #[test]
     fn test_parse_input() {
         let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
         let result = vec![
@@ -137,21 +171,16 @@ mod tests {
         assert_eq!(result, parse_input(input));
     }
 
+    #[test]
     fn test_execute_instruction() {
-        let b = Append('9');
-        let mut input = String::from("0");
-
         let instructions = vec![
-            (Append('9'), "9"),
-            (Multiply(11), "99"),
-            (Replace('9', '3'), "33"),
+            ("0", Append('9'), "9"),
+            ("9", Multiply(11), "99"),
+            ("99", Replace('9', '3'), "33"),
         ];
 
-        execute_instruction(&mut input, &b);
-
         for inst in instructions {
-            execute_instruction(&mut input, &inst.0);
-            assert_eq!(inst.1, input);
+            assert_eq!(inst.2, inst.1.press(inst.0));
         }
     }
 
