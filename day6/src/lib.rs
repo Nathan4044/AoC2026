@@ -11,38 +11,52 @@ pub fn part2(input: &str) -> (i64, i64) {
     let mut nodes = parse_input(input);
     let mut grid = build_grid(&nodes);
 
-    let (mut one, mut two, mut three, mut answer) = find_anchors(&grid);
+    let (mut one, mut two, _, _) = find_anchors(&grid);
+    let mut three: (i64, i64);
+    let mut answer: (i64, i64);
 
-    let one_ref: (i64, i64) = (47, 30);
+    let one_ref = (47, 30);
     let two_ref = (29, 59);
     let three_ref = (56, 35);
 
-    let mut diff1 = (one.0 - two.0, one.1 - two.1);
-    let mut diff2 = (one_ref.0 - two_ref.0, one_ref.1 - two_ref.1);
-    println!("{diff1:?}");
-    println!("{diff2:?}");
+    let diff_ref_one_two = (one_ref.0 - two_ref.0, one_ref.1 - two_ref.1);
+    let diff_ref_two_three = (two_ref.0 - three_ref.0, two_ref.1 - three_ref.1);
+    let diff_ref_one_three = (one_ref.0 - three_ref.0, one_ref.1 - three_ref.1);
 
-    while diff1.0.abs() != diff2.0.abs() {
-        diff1 = (one.0 - two.0, one.1 - two.1);
-        diff2 = (one_ref.0 - two_ref.0, one_ref.1 - two_ref.1);
+    loop {
+        let diff_one_two = (one.0 - two.0, one.1 - two.1);
 
+        if diff_one_two.0 != diff_ref_one_two.0 {
+            grid = grid
+                .iter()
+                .map(|line| line.iter().rev().map(|n| *n).collect())
+                .collect()
+        }
+
+        if diff_one_two.1 != diff_ref_one_two.1 {
+            grid.reverse();
+        }
+
+        (one, two, three, answer) = find_anchors(&grid);
+
+        let diff_one_two = (one.0 - two.0, one.1 - two.1);
+        let diff_two_three = (two.0 - three.0, two.1 - three.1);
+        let diff_one_three = (one.0 - three.0, one.1 - three.1);
+
+        if diff_one_two == diff_ref_one_two
+            && diff_two_three == diff_ref_two_three
+            && diff_one_three == diff_ref_one_three
+        {
+            break;
+        }
         nodes = parse_input(input);
         grid = build_grid(&nodes);
-        (one, two, three, answer) = find_anchors(&grid);
     }
 
-    if diff1.0 != diff2.0 {
-        grid = grid
-            .iter()
-            .map(|line| line.iter().rev().map(|n| *n).collect())
-            .collect()
-    }
+    let dx = one_ref.0 - one.0;
+    let dy = one_ref.1 - one.1;
 
-    if diff1.1 != diff2.1 {
-        grid.reverse();
-    }
-
-    answer
+    (answer.0 + dx, answer.1 + dy)
 }
 
 fn find_anchors(grid: &Vec<Vec<u64>>) -> ((i64, i64), (i64, i64), (i64, i64), (i64, i64)) {
